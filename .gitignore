@@ -1,0 +1,39 @@
+# Nuxt dev/build outputs
+.output
+.data
+.nuxt
+.nitro
+.cache
+dist
+
+# Node dependencies
+node_modules
+
+# Playwright
+test-results
+playwright-report
+blob-report
+
+# Figma cache (design reads by agents, never committed)
+.superloop/figma/
+
+# Logs
+logs
+*.log
+
+# Misc
+.DS_Store
+.fleet
+.idea
+
+# Local env files
+.env
+.env.*
+!.env.example
+
+# Walkthrough video: the throwaway Croon, renders, and the demo package
+video/.work
+video/*.mp4
+video/*.png
+video/*.jpg
+demo

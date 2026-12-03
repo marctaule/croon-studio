@@ -1,0 +1,36 @@
+{
+  "name": "croon-studio",
+  "type": "module",
+  "private": true,
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "dev": "NODE_EXTRA_CA_CERTS=./mamp-root-ca.pem nuxt dev",
+    "build": "nuxt build",
+    "postinstall": "nuxt prepare",
+    "format": "prettier --write .",
+    "typecheck": "nuxt typecheck"
+  },
+  "dependencies": {
+    "@fontsource-variable/inter-tight": "^5.2.0",
+    "nuxt": "^4.4.4",
+    "ofetch": "^1.5.1",
+    "vue": "^3.5.33",
+    "vue-router": "^5.0.6"
+  },
+  "devDependencies": {
+    "@types/node": "^24.0.0",
+    "prettier": "^3.6.2",
+    "sass-embedded": "^1.99.0",
+    "typescript": "^5.9.3",
+    "vue-tsc": "^3.1.0"
+  },
+  "packageManager": "pnpm@10.22.0",
+  "pnpm": {
+    "onlyBuiltDependencies": [
+      "esbuild",
+      "@parcel/watcher"
+    ]
+  }
+}

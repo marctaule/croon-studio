@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8" />
+<style>
+@font-face { font-family: 'Inter'; font-weight: 100 900; src: url('../node_modules/@fontsource-variable/inter-tight/files/inter-tight-latin-wght-normal.woff2') format('woff2-variations'); }
+@font-face { font-family: 'Mono'; font-weight: 100 800; src: url('../../web/node_modules/@fontsource-variable/jetbrains-mono/files/jetbrains-mono-latin-wght-normal.woff2') format('woff2-variations'); }
+* { box-sizing: border-box; margin: 0; }
+body { overflow: hidden; background: #111; font-family: Inter, sans-serif; }
+.film { position: relative; width: 1920px; height: 1080px; overflow: hidden; background: #fff; }
+.camera { position: absolute; top: 0; left: 0; width: 1600px; height: 900px; transform-origin: 0 0; }
+/* A layer of their own, so the pointer stays over every still. */
+.stills { position: absolute; inset: 0; z-index: 0; isolation: isolate; }
+.clip { position: absolute; inset: 0; opacity: 0; overflow: hidden; visibility: hidden; }
+.clip img { position: absolute; top: 0; left: 0; width: 1600px; height: auto; }
+.press { position: absolute; z-index: 1; top: -34px; left: -34px; width: 68px; height: 68px; border-radius: 50%; background: rgba(79,70,229,.32); opacity: 0; }
+.pointer { position: absolute; z-index: 2; top: -3px; left: -5px; width: 38px; height: 38px; transform-origin: 0 0; filter: drop-shadow(0 1px 2px rgba(0,0,0,.35)); }
+.cards { position: absolute; inset: 0; }
+.card { position: absolute; inset: 0; padding: 110px 120px; background: #111; color: #fff; opacity: 0; visibility: hidden; display: flex; flex-direction: column; justify-content: center; }
+.card--light { background: #f5f2ec; color: #16130f; }
+.card__line { font-size: 128px; font-weight: 600; letter-spacing: -.045em; line-height: 1.04; text-wrap: balance; }
+.card__line--small { font-size: 76px; }
+.card__label { position: absolute; left: 120px; top: 90px; font-family: Mono; font-size: 32px; color: #a3a39f; }
+.card__foot { position: absolute; left: 120px; bottom: 90px; font-family: Mono; font-size: 32px; color: #a3a39f; }
+.card__code { font-family: Mono; font-size: 40px; line-height: 1.7; white-space: pre; }
+.card__cols { display: grid; grid-template-columns: 1.15fr 1fr; gap: 90px; align-items: center; }
+</style></head>
+<body><div class="film"><div class="camera"><div class="stills"></div><div class="press"></div>
+<svg class="pointer" viewBox="0 0 24 24"><path d="M3 2l0 17.5 4.7-4.3 3 6.9 3.1-1.4-3-6.7 6.4-.3z" fill="#111" stroke="#fff" stroke-width="1.5" stroke-linejoin="round"/></svg>
+</div><div class="cards"></div></div>
+<script src="../../web/node_modules/gsap/dist/gsap.min.js"></script>
+<script>
+const P = { width: 1600, height: 900 }, F = { width: 1920, height: 1080 }, WIDE = 1.2
+// The stills reach a little past the film's edges, so no edge falls on half a pixel.
+const OVER = 1.0025, BLEED = 1.2
+function cameraFor(f) {
+  if (!f) return { scale: WIDE * OVER, x: (F.width - P.width * WIDE * OVER) / 2, y: (F.height - P.height * WIDE * OVER) / 2 }
+  const m = 110, scale = Math.min(Math.max(Math.min(F.width / (f.width + m * 2), F.height / (f.height + m * 2)), WIDE * OVER), WIDE * 1.55)
+  const clamp = (v, low) => Math.min(-BLEED, Math.max(low + BLEED, v))
+  return { scale, x: clamp(F.width / 2 - (f.x + f.width / 2) * scale, F.width - P.width * scale), y: clamp(F.height / 2 - (f.y + f.height / 2) * scale, F.height - P.height * scale) }
+}
+const sees = (c, p, i = 70) => p.x > -c.x / c.scale + i && p.x < (F.width - c.x) / c.scale - i && p.y > -c.y / c.scale + i && p.y < (F.height - c.y) / c.scale - i
+window.buildFilm = async function (steps, path, voice) {
+  const stills = document.querySelector('.stills'), camera = document.querySelector('.camera'), pointer = document.querySelector('.pointer'), press = document.querySelector('.press'), cards = document.querySelector('.cards')
+  const tl = gsap.timeline({ paused: true }), cues = []
+  let time = 0, voiceEnd = 0, view = cameraFor(null), at = { x: 1180, y: 470 }, order = 0, pointerOn = false, last = null, lastCard = null
+  gsap.set(camera, view); gsap.set(pointer, { ...at, opacity: 0 })
+  const loads = []
+  const add = (file) => { const clip = stills.appendChild(document.createElement('div')); clip.className = 'clip'; const img = clip.appendChild(new Image()); img.src = `${path}/${file}`; loads.push(img.decode()); clip.style.zIndex = ++order; return clip }
+  const reveal = (file, start, duration) => { const clip = add(file); tl.set(clip, { visibility: 'visible' }, start); if (duration) tl.to(clip, { opacity: 1, duration, ease: 'power1.inOut' }, start); else tl.set(clip, { opacity: 1 }, start); const old = last; if (old) tl.set(old, { visibility: 'hidden' }, start + duration + 0.02); last = clip; return clip }
+  const move = (next, start, d = 0.9) => { tl.to(camera, { ...next, duration: d, ease: 'power3.inOut' }, start); view = next }
+  const point = (on, start) => { if (on !== pointerOn) { tl.to(pointer, { opacity: on ? 1 : 0, duration: 0.25 }, start); pointerOn = on } }
+  const hideCard = (start) => { if (lastCard) { tl.to(lastCard.querySelectorAll('[data-in]'), { opacity: 0, duration: 0.15 }, start - 0.02); tl.to(lastCard, { opacity: 0, duration: 0.45, ease: 'power1.inOut' }, start).set(lastCard, { visibility: 'hidden' }, start + 0.46); lastCard = null } }
+  for (const s of steps) {
+    if (s.kind === 'voice') { time = Math.max(time, voiceEnd); cues.push({ seg: s.seg, start: time }); voiceEnd = time + voice[s.seg] }
+    if (s.kind === 'settle') time = Math.max(time, voiceEnd + s.extra)
+    if (s.kind === 'hold') time += s.seconds
+    if (s.kind === 'camera') { move(cameraFor(s.focus), time, s.seconds); time += s.seconds * 0.6 }
+    if (s.kind === 'show') {
+      const first = !last && !lastCard
+      reveal(s.still, time, first ? 0 : 0.5)
+      if (s.tall) { point(false, time); if (!first) move(cameraFor(null), time, 0.5) } else move(cameraFor(s.focus), time, 1)
+      hideCard(time + 0.05)
+      time += first ? 0.2 : 0.6
+    }
+    if (s.kind === 'pan') { tl.to(last.firstChild, { y: -s.to, duration: s.seconds, ease: 'power2.inOut' }, time); time += s.seconds }
+    if (s.kind === 'click') {
+      const d = Math.hypot(s.x - at.x, s.y - at.y), travel = Math.min(0.95, 0.45 + d / 1500)
+      point(true, time)
+      if (!sees(view, s)) move(cameraFor(null), time, travel)
+      tl.to(pointer, { x: s.x, y: s.y, duration: travel, ease: 'power2.inOut' }, time); at = { x: s.x, y: s.y }; time += travel + 0.12
+      tl.to(pointer, { scale: 0.86, duration: 0.08, yoyo: true, repeat: 1 }, time).fromTo(press, { x: s.x, y: s.y, scale: 0.2, opacity: 1 }, { scale: 1, opacity: 0, duration: 0.45, ease: 'power2.out', immediateRender: false }, time)
+      reveal(s.still, time + 0.1, 0.2)
+      if (s.focus) move(cameraFor(s.focus), time + 0.1)
+      time += s.focus ? 0.75 : 0.5
+    }
+    if (s.kind === 'type') { for (const f of s.stills) { reveal(f, time, 0); time += (s.rate ?? 0.055) * s.per } time += 0.35 }
+    if (s.kind === 'drag') {
+      point(true, time)
+      if (!sees(view, s.from)) move(cameraFor(null), time, 0.6)
+      tl.to(pointer, { x: s.from.x, y: s.from.y, duration: 0.6, ease: 'power2.inOut' }, time); time += 0.75
+      for (const f of s.frames) { tl.to(pointer, { x: f.x, y: f.y, duration: 0.13, ease: 'none' }, time); reveal(f.still, time + 0.04, 0); time += 0.13; at = { x: f.x, y: f.y } }
+      time += 0.15; reveal(s.still, time, 0.15); time += 0.45
+    }
+    if (s.kind === 'card') {
+      const card = cards.appendChild(document.createElement('div')); card.className = `card${s.light ? ' card--light' : ''}`; card.innerHTML = s.html; card.style.zIndex = ++order
+      tl.set(card, { visibility: 'visible' }, time).to(card, { opacity: 1, duration: time === 0 ? 0.01 : 0.4, ease: 'power1.inOut' }, time)
+      const lines = card.querySelectorAll('[data-in]')
+      tl.from(lines, { opacity: 0, y: 46, duration: 0.7, ease: 'power3.out', stagger: s.stagger ?? 0.12 }, time + 0.15)
+      point(false, time)
+      const old = lastCard; if (old) tl.to(old.querySelectorAll('[data-in]'), { opacity: 0, duration: 0.18, overwrite: false }, time - 0.02).set(old, { visibility: 'hidden' }, time + 0.42)
+      lastCard = card; time += 0.7
+    }
+  }
+  time = Math.max(time, voiceEnd) + 0.1
+  tl.set({}, {}, time)
+  window.seekFilm = (t) => { tl.time(t) }
+  await document.fonts.ready; await Promise.all(loads)
+  return { seconds: time, cues }
+}
+</script></body></html>

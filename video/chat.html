@@ -1,0 +1,26 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><style>
+@font-face { font-family: 'Inter'; font-weight: 100 900; src: url('../node_modules/@fontsource-variable/inter-tight/files/inter-tight-latin-wght-normal.woff2') format('woff2-variations'); }
+* { box-sizing: border-box; margin: 0; }
+body { height: 900px; background: #fff; color: #16130f; font: 400 22px/1.5 Inter, sans-serif; overflow: hidden; }
+header { display: flex; align-items: center; justify-content: space-between; padding: 22px 34px; font-weight: 600; }
+header span { display: inline-flex; gap: 10px; align-items: center; padding: 6px 16px; border-radius: 99px; background: #eefbf3; color: #15803d; font-size: 18px; font-weight: 500; opacity: 0; }
+header span::before { content: ''; width: 9px; height: 9px; border-radius: 50%; background: #16a34a; }
+body.connected header span { opacity: 1; }
+main { width: 960px; margin: 0 auto; height: 620px; padding-top: 26px; display: flex; flex-direction: column; gap: 24px; justify-content: flex-end; padding-bottom: 34px; overflow: hidden; }
+.empty { align-self: center; margin: auto; font-size: 40px; font-weight: 500; letter-spacing: -.02em; }
+.user { align-self: flex-end; max-width: 640px; padding: 14px 24px; border-radius: 26px; background: #f1efea; }
+.tool { display: inline-flex; align-self: flex-start; gap: 12px; align-items: center; padding: 10px 18px; border: 1px solid #e3ded4; border-radius: 14px; color: #6b655b; font-size: 18px; }
+.tool b { color: #16130f; font-weight: 600; } .tool i { font-style: normal; color: #15803d; }
+.answer { max-width: 800px; }
+form { position: absolute; left: 50%; bottom: 58px; width: 960px; transform: translateX(-50%); display: flex; gap: 14px; align-items: center; padding: 14px 16px 14px 28px; border: 1px solid #ddd7cb; border-radius: 34px; box-shadow: 0 6px 24px rgba(0,0,0,.06); }
+input { flex: 1; border: 0; outline: 0; font: inherit; }
+button { width: 46px; height: 46px; border: 0; border-radius: 50%; background: #16130f; color: #fff; font-size: 24px; }
+small { position: absolute; left: 0; right: 0; bottom: 20px; text-align: center; color: #a39c90; font-size: 15px; }
+</style></head><body><header>ChatGPT<span>Croon connected</span></header><main><p class="empty">What shall we work on?</p></main>
+<form onsubmit="return false"><input aria-label="Message" placeholder="Ask anything"><button aria-label="Send" type="button">↑</button></form><small>Conversation recreated for this video. The changes in Croon are real.</small>
+<script>
+const main = document.querySelector('main'), input = document.querySelector('input')
+window.add = (cls, html) => { document.querySelector('.empty')?.remove(); const e = main.appendChild(document.createElement('p')); e.className = cls; e.innerHTML = html; return e }
+document.querySelector('button').onclick = () => { add('user', input.value); input.value = '' }
+window.connected = () => document.body.classList.add('connected')
+</script></body></html>
